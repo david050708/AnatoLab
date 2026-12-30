@@ -99,7 +99,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#05070d">
-<title>AnatoLab</title>
+<title>AnatoLab-MBBS</title>
 <style>
   /* ============ Design tokens ============ */
   :root {
@@ -700,9 +700,112 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   }
+
+  /* ============ Responsive refinement: tablets, compact laptops, phones ============ */
+  /* Tablet / compact laptop: keep room for the 3D stage when both panels are open */
+  @media (min-width: 821px) and (max-width: 1199px) {
+    .sidebar { width: clamp(236px, 24vw, 300px); left: 10px; }
+    .inspector { width: clamp(268px, 31vw, 340px); right: 10px; }
+    .depth-grid { grid-template-columns: minmax(0, 1fr); }
+    /* When both panels are open, give the 3D stage the most room */
+    .app:has(.sidebar:not(.collapsed)):has(.inspector:not(.collapsed)) .sidebar { width: clamp(220px, 21vw, 260px); }
+    .app:has(.sidebar:not(.collapsed)):has(.inspector:not(.collapsed)) .inspector { width: clamp(260px, 28vw, 300px); }
+  }
+  /* Phones: top bar becomes two rows so nothing is clipped at 320-560px */
+  @media (max-width: 560px) {
+    .topbar { grid-template-columns: auto 1fr; grid-template-areas: "left right" "modes modes"; row-gap: 8px; }
+    .tb-left { grid-area: left; }
+    .tb-right { grid-area: right; justify-self: end; min-width: 0; }
+    .learn-modes { grid-area: modes; width: 100%; box-sizing: border-box; }
+    .learn-modes .lm-btn { flex: 1 1 0; }
+    #hc-btn-lbl { display: none; }
+    .vp-caption, #err-banner, .adv-menu, .gs-pop { top: calc(var(--safe-t) + 104px); }
+  }
+  /* 561-820px: button groups hug their content and stay centred instead of stretching edge to edge */
+  @media (min-width: 561px) and (max-width: 820px) {
+    .learn-modes { justify-self: center; width: max-content; }
+    .dock { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); }
+    .dock .cbtn { padding: 0 8px; }
+    .dock { -webkit-mask-image: none; mask-image: none; }
+    .sel-bar { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, calc(100% - 16px)); }
+  }
+  /* Landscape phones and other short windows: panels fit between the top bar and the dock */
+  @media (max-height: 500px) {
+    .sidebar, .inspector { top: 62px; bottom: 60px; height: auto; }
+    .sidebar { width: clamp(220px, 30vw, 280px); }
+    .inspector { width: clamp(240px, 34vw, 300px); }
+    .dock { bottom: 8px; }
+  }
+  /* Hand Control (optional): keep its HUD and toast clear of the dock on phones */
+  @media (max-width: 820px) {
+    #hc-hud { left: 8px; bottom: calc(var(--safe-b) + 12px + var(--dock-h) + 8px); width: 200px; }
+    #hc-canvas { display: none; }
+    #hc-toast { bottom: calc(var(--safe-b) + 12px + var(--dock-h) + 8px); max-width: calc(100vw - 24px); }
+  }
+  /* Assessment: answer options as comfortable touch targets, readable on narrow screens */
+  .quiz-opt { min-height: 44px; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; display: flex; align-items: center; }
+  .quiz-opt:active { transform: scale(.98); }
+  @media (max-width: 820px) { .quiz-opt { font-size: 14px; padding: 11px 13px; } }
+  /* Readability: bold text in the inspector follows the theme (was fixed near-white, invisible in light mode) */
+  .edu-section strong, .edu-prose strong, #insp-body strong, #insp-body b { color: var(--text); }
+  /* Liquid glass: refraction + specular rim on controls (Chromium). Safari/Firefox keep the plain blur line. */
+  .glass-btn, .learn-modes, .dock, .sel-bar, .removed-pill, .vp-caption {
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: url(#lg-refract) blur(14px) saturate(190%) brightness(1.06);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.14), 0 10px 28px rgba(0,0,0,.18);
+    border: 1px solid rgba(255,255,255,.35);
+  }
+  .glass-btn:hover, .cbtn:hover, .lm-btn:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 12px 30px rgba(0,0,0,.22); }
+  @media (max-width: 820px) { .glass-btn, .learn-modes, .dock, .sel-bar { backdrop-filter: blur(16px) saturate(180%); } }
+  /* Dark / light switch (top bar) */
+  .theme-switch {
+    position: relative; flex: none; width: 56px; height: 32px; padding: 0; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--sep); background: var(--track); color: var(--text2);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.18);
+    transition: background-color .35s var(--ease), border-color .35s var(--ease);
+  }
+  .theme-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .theme-switch:active .ts-thumb { width: 28px; }
+  .ts-icon { position: absolute; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; display: grid; place-items: center; transition: opacity .3s var(--ease), transform .45s var(--ease); }
+  .ts-sun { right: 8px; } .ts-moon { left: 8px; }
+  .ts-icon svg { display: block; }
+  .ts-thumb {
+    position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--vp-a); box-shadow: 0 2px 6px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.5);
+    transition: transform .42s var(--ease), width .2s var(--ease);
+  }
+  /* aria-checked="true" = dark mode (thumb on the right, moon visible) */
+  .theme-switch[aria-checked="true"] .ts-thumb { transform: translateX(24px); background: #e9eefc; }
+  .theme-switch[aria-checked="true"] .ts-sun { opacity: 0; transform: rotate(-90deg) scale(.6); }
+  .theme-switch[aria-checked="true"] .ts-moon { opacity: 1; transform: none; color: #cfd8ff; }
+  .theme-switch[aria-checked="false"] .ts-thumb { transform: translateX(0); background: #fff; }
+  .theme-switch[aria-checked="false"] .ts-sun { opacity: 1; transform: none; color: #b7791f; }
+  .theme-switch[aria-checked="false"] .ts-moon { opacity: 0; transform: rotate(90deg) scale(.6); }
+  .ts-moon { transition-delay: .05s; }
+  @media (max-width: 380px) { .theme-switch { width: 50px; } .theme-switch .ts-thumb { width: 22px; height: 22px; } .theme-switch[aria-checked="true"] .ts-thumb { transform: translateX(22px); } }
+  /* Hand Control: highlight the on-screen control under the hand cursor */
+  .hc-ui-hover { outline: 2px solid #34d399 !important; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(52,211,153,.22) !important; }
+  /* Motion: consistent, short press feedback on controls (reduced-motion handled above) */
+  .cbtn, .tab, .mini-btn, .depth-btn, .sys-chip, .lm-btn, .gs-act, .glass-btn {
+    transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), transform .12s var(--ease), opacity .18s var(--ease);
+  }
+  .cbtn:active, .tab:active, .mini-btn:active, .depth-btn:active, .sys-chip:active, .lm-btn:active, .gs-act:active, .glass-btn:active {
+    transform: scale(.96);
+  }
+  /* Tab and mode content fades in rather than snapping */
+  .side-scroll:not(.hidden), .insp-body { animation: panel-fade .22s var(--ease) both; }
+  @keyframes panel-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="4" result="noise"/>
+    <feGaussianBlur in="noise" stdDeviation="1.2" result="soft"/>
+    <feDisplacementMap in="SourceGraphic" in2="soft" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs></svg>
 <div class="app" id="app">
 
   <!-- Full-bleed 3D stage: everything floats on top of it -->
@@ -819,6 +922,11 @@
         </div>
       </div>
       <button class="glass-btn hc-btn" id="btn-hand-ctrl" type="button" aria-pressed="false" aria-label="Enable temporary hand-control session" title="Temporary Hand Control (webcam stays off until clicked)"><span class="hc-dot" aria-hidden="true"></span><span id="hc-btn-lbl">Hand Control</span></button>
+      <button class="theme-switch" id="btn-theme" type="button" role="switch" aria-checked="true" aria-label="Dark mode" title="Dark / light mode">
+        <span class="ts-icon ts-sun" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+        <span class="ts-icon ts-moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
+        <span class="ts-thumb" aria-hidden="true"></span>
+      </button>
       <button class="glass-btn notes-btn" id="toggle-right" type="button" aria-label="Show or hide notes" title="Notes">Notes</button>
     </div>
   </header>
@@ -1417,6 +1525,70 @@ async function b64GzToBuf(b64, label) {
   if (a[0]!==0x1f||a[1]!==0x8b) throw new Error(label+': bad gzip magic');
   return await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+// ===== Procedural tissue materials (object-space, no UVs needed) =====
+const PROC_NOISE_GLSL = `
+float ph_hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
+float ph_noise(vec3 p){
+  vec3 i = floor(p); vec3 f = fract(p); f = f*f*(3.0-2.0*f);
+  float a = mix(mix(ph_hash(i), ph_hash(i+vec3(1,0,0)), f.x), mix(ph_hash(i+vec3(0,1,0)), ph_hash(i+vec3(1,1,0)), f.x), f.y);
+  float b = mix(mix(ph_hash(i+vec3(0,0,1)), ph_hash(i+vec3(1,0,1)), f.x), mix(ph_hash(i+vec3(0,1,1)), ph_hash(i+vec3(1,1,1)), f.x), f.y);
+  return mix(a, b, f.z);
+}
+float ph_fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * ph_noise(p); p *= 2.03; a *= 0.5; } return s; }
+vec3 procTint(vec3 p, float k){
+  float n = ph_fbm(p * 6.0);
+  if (k < 0.5) {            // muscle: fibre striation + marbling, deep red
+    float fib = ph_noise(vec3(p.x * 38.0, p.y * 2.0, p.z * 38.0));
+    float d = mix(0.86, 1.10, n) * mix(0.94, 1.06, fib);
+    return vec3(d, d * 0.90, d * 0.88);
+  } else if (k < 1.5) {     // bone: cortical / trabecular mottling, ivory
+    float t = ph_fbm(p * 16.0);
+    return vec3(0.93 + 0.08 * n, 0.91 + 0.07 * n, 0.84 + 0.10 * n) * mix(0.90, 1.05, t);
+  } else if (k < 2.5) {     // nerve: fascicle streaks, pale yellow sheen
+    float st = ph_noise(vec3(p.x * 28.0, p.y * 3.0, p.z * 28.0));
+    return vec3(0.96 + 0.06 * st, 0.92 + 0.05 * st, 0.62 + 0.20 * n);
+  } else if (k < 3.5) {     // vessel: smooth wall with gentle variation
+    return vec3(0.95 + 0.06 * n);
+  }                         // organ: lobular, moist
+  float l = ph_noise(p * 14.0);
+  return vec3(0.90 + 0.14 * n) * mix(0.93, 1.04, l);
+}
+float procRough(vec3 p, float k){
+  float n = ph_fbm(p * 10.0);
+  if (k < 0.5) return 0.82 + 0.30 * n;
+  if (k < 1.5) return 0.78 + 0.25 * n;
+  if (k < 2.5) return 0.50 + 0.25 * n;
+  if (k < 3.5) return 0.34 + 0.15 * n;
+  return 0.44 + 0.30 * n;
+}`;
+function procKindFor(system) {
+  switch (system) {
+    case 'Muscular': case 'Cardiac': return 0;
+    case 'Skeletal': return 1;
+    case 'Nervous': return 2;
+    case 'Arterial': case 'Venous': case 'Pulmonary': return 3;
+    default: return 4;
+  }
+}
+function applyProceduralMaterial(mat, kind) {
+  if (!mat || !mat.isMeshStandardMaterial || mat.userData.procKind !== undefined) return;
+  mat.userData.procKind = kind;
+  mat.customProgramCacheKey = () => 'proc-tissue-v1';
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uProcKind = { value: kind };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vProcPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvProcPos = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vProcPos;\nuniform float uProcKind;\n' + PROC_NOISE_GLSL)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= procTint(vProcPos, uProcKind);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * procRough(vProcPos, uProcKind);');
+  };
+  mat.needsUpdate = true;
+}
+function procMesh(m) {
+  try { applyProceduralMaterial(m.material, procKindFor(m.userData && m.userData.system)); } catch (e) { console.warn('procMesh', e); }
+}
 function buildGeo(buf, m) {
   const u8 = new Uint8Array(buf), v = m.verts, t = m.tris*3, ib = m.idx_bytes;
   if (typeof m.c_off !== 'number' || !Number.isFinite(m.c_off)) throw new Error(`${m.id}: missing numeric c_off (format mismatch)`);
@@ -1928,6 +2100,7 @@ function applyPreset(name) {
 // === v12.5 FIVE CLEARLY SCOPED RESET OPERATIONS ===
 window.resetCamera = function(smooth = true) {
   { const _ht = $('hover-tip'); if (_ht) _ht.classList.add('hidden'); }
+  if (state.isolatedId || state.preIsolateSnap) restorePreviousScene();
   frameObject(worldGroup, 'ant', 1.28, smooth);
 };
 
@@ -2793,7 +2966,7 @@ async function boot(){
       try {
         const m=new THREE.Mesh(buildGeo(sb,b),sysMaterials.Skeletal);
         m.userData={id:b.id,name:b.name,system:'Skeletal',depth:''};
-        sysGroups.Skeletal.add(m); allMeshes.push(m); meshById.set(b.id,m); diag.builtSkel++;
+        sysGroups.Skeletal.add(m); allMeshes.push(m); procMesh(m); meshById.set(b.id,m); diag.builtSkel++;
       } catch(e){ diag.failed.push(b.id+': '+e.message); }
       if((i+1)%45===0){ setProg(25+(i/206)*20,`Built ${i+1}/206 bones...`); await nextFrame(); }
     }
@@ -2811,7 +2984,7 @@ async function boot(){
         const mMat=pickMuscleMat(it);
         const m=new THREE.Mesh(buildGeo(mb,it),mMat);
         m.userData={id:it.id,name:it.name,system:'Muscular',depth:it.depth,region:it.region,baseMat:mMat};
-        sysGroups.Muscular.add(m); allMeshes.push(m); meshById.set(it.id,m); diag.builtMusc++;
+        sysGroups.Muscular.add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id,m); diag.builtMusc++;
       } catch(e){ diag.failed.push(it.id+': '+e.message); }
       if((i+1)%40===0||i===muscs.length-1){ if(pill)pill.textContent=`Loaded ${i+1}/${muscs.length} skeletal muscles...`; await nextFrame(); }
     }
@@ -2830,7 +3003,7 @@ async function boot(){
           const nMat = pickNervousMat(it);
           const m = new THREE.Mesh(buildGeo(nb, it), nMat);
           m.userData = { id: it.id, name: it.name, system: 'Nervous', depth: '', region: it.region, baseMat: nMat };
-          sysGroups.Nervous.add(m); allMeshes.push(m); meshById.set(it.id, m); diag.builtNerv++;
+          sysGroups.Nervous.add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id, m); diag.builtNerv++;
         } catch (e) { diag.failed.push((it && it.id ? it.id : 'nerv_' + i) + ': ' + e.message); }
         if ((i + 1) % 35 === 0 || i === nervs.length - 1) {
           if (pill) pill.textContent = `Loaded ${i + 1}/${nervs.length} nervous system structures...`;
@@ -2862,7 +3035,7 @@ async function boot(){
           const m = new THREE.Mesh(buildGeo(ob, it), mMat);
           if (it.id === 'respiratory_diaphragm') m.renderOrder = 0;
           m.userData = { id: it.id, name: it.name, system: it.system, depth: '', baseMat: mMat, vascRole: vm.role };
-          sysGroups[it.system].add(m); allMeshes.push(m); meshById.set(it.id, m); diag.builtOther++;
+          sysGroups[it.system].add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id, m); diag.builtOther++;
           if (it.system === 'Arterial' || it.system === 'Venous') diag.builtVasc++; else diag.builtVisc++;
         } catch (e) { diag.failed.push((it && it.id ? it.id : 'other_' + i) + ': ' + e.message); }
       }
@@ -2889,7 +3062,7 @@ async function boot(){
           const vm = window.getVascMaterial(it);
           const m = new THREE.Mesh(buildGeo(vb, it), vm.mat);
           m.userData = { id: it.id, name: it.name, system: it.system, depth: '', baseMat: vm.mat, vascRole: vm.role };
-          sysGroups[it.system].add(m); allMeshes.push(m); meshById.set(it.id, m);
+          sysGroups[it.system].add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id, m);
           diag.builtM42a++;
           if (chIds.has(it.id)) chBuilt++;
         } catch (e) { diag.failed.push((it && it.id ? it.id : 'vasc_' + i) + ': ' + e.message); }
@@ -2920,7 +3093,7 @@ async function boot(){
           const vm = window.getVascMaterial(it);
           const m = new THREE.Mesh(buildGeo(vb2, it), vm.mat);
           m.userData = { id: it.id, name: it.name, system: it.system, depth: '', baseMat: vm.mat, vascRole: vm.role };
-          sysGroups[it.system].add(m); allMeshes.push(m); meshById.set(it.id, m);
+          sysGroups[it.system].add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id, m);
           diag.builtM42bB2++;
         } catch (e) { diag.failed.push((it && it.id ? it.id : 'b2_' + i) + ': ' + e.message); }
         if ((i + 1) % 30 === 0) await nextFrame();
@@ -2961,7 +3134,7 @@ async function boot(){
           const m = new THREE.Mesh(buildGeo(rb, it), mat);
           if (isTrans) m.renderOrder = 20;
           m.userData = { id: it.id, name: it.name, system: it.system, depth: '', baseMat: mat, sourceTag: 'M5' };
-          sysGroups[it.system].add(m); allMeshes.push(m); meshById.set(it.id, m);
+          sysGroups[it.system].add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id, m);
           diag.builtResp++;
         } catch (e) { diag.failed.push((it && it.id ? it.id : 'resp_' + i) + ': ' + e.message); }
         if ((i + 1) % 15 === 0) await nextFrame();
@@ -2989,7 +3162,7 @@ async function boot(){
           const mat = new THREE.MeshStandardMaterial({ color: col, roughness: isPerit ? 0.55 : 0.64, metalness: 0.03, side: THREE.DoubleSide, transparent: isPerit, opacity: isPerit ? 0.55 : 1.0, depthWrite: !isPerit });
           const m = new THREE.Mesh(buildGeo(dbuf, it), mat);
           m.userData = { id: it.id, name: it.name, system: it.system, depth: '', baseMat: mat, sourceTag: 'M5' };
-          sysGroups[it.system].add(m); allMeshes.push(m); meshById.set(it.id, m);
+          sysGroups[it.system].add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id, m);
           diag.builtDigest++;
         } catch (e) { diag.failed.push((it && it.id ? it.id : 'digest_' + i) + ': ' + e.message); }
         if ((i + 1) % 15 === 0) await nextFrame();
@@ -3016,7 +3189,7 @@ async function boot(){
           const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.58, metalness: 0.03, side: THREE.DoubleSide, transparent: false, opacity: 1.0, depthWrite: true });
           const m = new THREE.Mesh(buildGeo(mb6, it), mat);
           m.userData = { id: it.id, name: it.name, system: it.system, depth: '', baseMat: mat, sourceTag: 'M6' };
-          sysGroups[it.system].add(m); allMeshes.push(m); meshById.set(it.id, m);
+          sysGroups[it.system].add(m); allMeshes.push(m); procMesh(m); meshById.set(it.id, m);
           diag.builtM6++;
         } catch (e) { diag.failed.push((it && it.id ? it.id : 'm6_' + i) + ': ' + e.message); }
       }
@@ -6526,7 +6699,7 @@ renderJointList('');
       <span class="hc-cal-pill" id="hc-cp-pinch">Pinch</span>
     </div>
   </div>
-  <div class="hc-hint">Point (thumb free): hover · Pinch: select · 2nd pinch: isolate · 3rd pinch: restore · Open hand: drag rotate · L-hand / 2-hand: zoom. Local only.</div>
+  <div class="hc-hint">Point: move · Pinch: press or select · Fist (hold): back · Open palm drag: rotate · Open palm swipe: change mode · Open palm hold: view all · V drag: pan · L (hold): isolate or restore · Two palms: zoom</div>
   <button class="hc-stop-btn" id="hc-stop-btn" type="button">Disable Hand Control</button>
 </div>
 <video id="hc-video" playsinline muted style="display:none"></video>
@@ -6605,10 +6778,10 @@ renderJointList('');
     // Dead zones & bounded steps
     ROTATE_DEADZONE: 0.0038,
     ZOOM_DEADZONE: 0.0055,
-    ROTATE_GAIN_X: 1.75,
-    ROTATE_GAIN_Y: 1.35,
-    MAX_DTHETA_STEP: 0.14,
-    MAX_DPHI_STEP: 0.10,
+    ROTATE_GAIN_X: 7.0,
+    ROTATE_GAIN_Y: 5.0,
+    MAX_DTHETA_STEP: 0.25,
+    MAX_DPHI_STEP: 0.18,
     ZOOM_GAIN_ONE_HAND: 1.65,
     ZOOM_GAIN_TWO_HAND: 1.95,
     MAX_ZOOM_STEP: 0.12,
@@ -6630,8 +6803,10 @@ renderJointList('');
     NO_HAND: 'NO_HAND',
     POINT: 'POINT',
     PINCH: 'PINCH',
-    OPEN_HAND_ROTATE: 'OPEN_HAND_ROTATE',
-    ONE_HAND_ZOOM: 'ONE_HAND_ZOOM',
+    FIST: 'FIST',
+    OPEN_PALM: 'OPEN_PALM',
+    V_ROTATE: 'V_ROTATE',
+    L_SIGN: 'L_SIGN',
     TWO_HAND_ZOOM: 'TWO_HAND_ZOOM',
     TRANSITION: 'TRANSITION',
     INVALID: 'INVALID'
@@ -6913,10 +7088,12 @@ renderJointList('');
     const thumbSpread = dist2D(lm[4], lm[5]) / palmScale;
     const thumbAbducted = dist2D(lm[4], lm[17]) > dist2D(lm[2], lm[17]) * cfg.THUMB_ABDUCT_RATIO && thumbSpread > cfg.THUMB_SPREAD_RATIO;
     const isPinch = pinchRatio <= cfg.PINCH_ON_RATIO || (prevLatched && pinchRatio <= cfg.PINCH_OFF_RATIO);
-    const isLZoom = !isPinch && idx.extended && thumbAbducted && curlOtherCount >= 2;
-    const isPoint = !isPinch && !isLZoom && idx.extended && extOtherCount <= 1 && curlOtherCount >= 2;
+    const isFist = !isPinch && !idx.extended && extOtherCount === 0 && curlOtherCount >= 3;
+    const isPoint = !isPinch && idx.extended && extOtherCount === 0 && curlOtherCount >= 2 && !thumbAbducted;
+    const isV = !isPinch && idx.extended && mid.extended && rng.curled && pnk.curled;
     const isOpen = !isPinch && idx.extended && extOtherCount >= 2;
-    return { palmScale, pinchRatio, tip, palm, idx, mid, rng, pnk, extOtherCount, curlOtherCount, thumbSpread, thumbAbducted, isPinch, isLZoom, isPoint, isOpen };
+    const isLZoom = !isPinch && idx.extended && thumbAbducted && curlOtherCount >= 2; // L sign
+    return { palmScale, pinchRatio, tip, palm, idx, mid, rng, pnk, extOtherCount, curlOtherCount, thumbSpread, thumbAbducted, isPinch, isFist, isV, isLZoom, isPoint, isOpen };
   }
 
   function classifyLandmarks(multiLandmarks, multiHandedness, opts) {
@@ -6945,7 +7122,7 @@ renderJointList('');
       const f1 = classifySingleHandPose(lm1, cfg, false);
       const spanRatio = dist2D(f0.palm, f1.palm) / Math.max((f0.palmScale + f1.palmScale) * 0.5, cfg.MIN_PALM_SCALE);
       const scaleAvg = Math.max((f0.palmScale + f1.palmScale) * 0.5, cfg.MIN_PALM_SCALE);
-      if (!(f0.isOpen || f0.isLZoom) || !(f1.isOpen || f1.isLZoom)) {
+      if (!f0.isOpen || !f1.isOpen) {
         return { gesture: STATES.INVALID, reason: 'TWO_HAND_AMBIGUOUS', confidence: Math.min(score0, score1), hands: count, twoHandSpan: spanRatio, palmScale: scaleAvg };
       }
       if (spanRatio < cfg.MIN_TWO_HAND_SPAN_RATIO) {
@@ -6958,10 +7135,12 @@ renderJointList('');
       return { gesture: STATES.INVALID, reason: 'BAD_LM', confidence: 0, hands: count };
     }
     const f = classifySingleHandPose(lm, cfg, prevLatched);
+    if (f.isFist) return { gesture: STATES.FIST, confidence: score0, hands: 1, palm: f.palm, tip: f.tip };
     if (f.isPinch) return { gesture: STATES.PINCH, confidence: score0, hands: 1, pinchRatio: f.pinchRatio, palmScale: f.palmScale, tip: f.tip, palm: f.palm };
-    if (f.isLZoom) return { gesture: STATES.ONE_HAND_ZOOM, confidence: score0, hands: 1, pinchRatio: f.pinchRatio, palmScale: f.palmScale, lSpan: f.pinchRatio, tip: f.tip, palm: f.palm };
     if (f.isPoint) return { gesture: STATES.POINT, confidence: score0, hands: 1, pinchRatio: f.pinchRatio, palmScale: f.palmScale, tip: f.tip, palm: f.palm };
-    if (f.isOpen)  return { gesture: STATES.OPEN_HAND_ROTATE, confidence: score0, hands: 1, pinchRatio: f.pinchRatio, palmScale: f.palmScale, tip: f.tip, palm: f.palm };
+    if (f.isLZoom) return { gesture: STATES.L_SIGN, confidence: score0, hands: 1, palm: f.palm, tip: f.tip };
+    if (f.isV) return { gesture: STATES.V_ROTATE, confidence: score0, hands: 1, pinchRatio: f.pinchRatio, palmScale: f.palmScale, tip: f.tip, palm: f.palm };
+    if (f.isOpen)  return { gesture: STATES.OPEN_PALM, confidence: score0, hands: 1, pinchRatio: f.pinchRatio, palmScale: f.palmScale, tip: f.tip, palm: f.palm };
     return { gesture: STATES.INVALID, reason: 'UNKNOWN_POSE', confidence: score0, hands: 1, pinchRatio: f.pinchRatio, palmScale: f.palmScale, tip: f.tip, palm: f.palm };
   }
 
@@ -7263,9 +7442,45 @@ renderJointList('');
     return false;
   }
 
+  const HC_UI_SEL = 'button, [role="tab"], [role="switch"], input[type="checkbox"], input[type="range"], .quiz-opt, .lm-card, .joint-row, .removed-item';
+  function hcUiTargetAt() {
+    const cur = el('hc-cursor');
+    if (!cur || cur.classList.contains('hidden')) return null;
+    const r = cur.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const t = hit && hit.closest ? hit.closest(HC_UI_SEL) : null;
+    if (!t || t.disabled || t.getClientRects().length === 0) return null;
+    return t;
+  }
+  function hcSetUiHover(node) {
+    if (hc.uiHoverEl === node) return;
+    if (hc.uiHoverEl) hc.uiHoverEl.classList.remove('hc-ui-hover');
+    hc.uiHoverEl = node || null;
+    if (node) node.classList.add('hc-ui-hover');
+  }
+  function hcGoBack() {
+    const gs = el('global-search-pop');
+    if (gs && !gs.classList.contains('hidden')) { el('gsearch-close')?.click(); return 'Closed search'; }
+    const adv = el('adv-menu');
+    if (adv && !adv.classList.contains('hidden')) { el('toggle-adv')?.click(); return 'Closed settings'; }
+    const phone = window.matchMedia('(max-width: 820px)').matches;
+    const insp = el('inspector'), side = el('sidebar');
+    if (phone && insp && !insp.classList.contains('collapsed')) { el('insp-close')?.click(); return 'Closed details'; }
+    if (phone && side && !side.classList.contains('collapsed')) { el('toggle-left')?.click(); return 'Closed browser'; }
+    return null;
+  }
   function handlePinchAction(now, conf, handCount) {
     if (hc.pinchLatched) return;
     if (now - hc.lastPinchActionMs < CONFIG.PINCH_COOLDOWN_MS) return;
+    const uiTarget = hcUiTargetAt();
+    if (uiTarget) {
+      hc.pinchLatched = true; hc.pinchReleaseSinceMs = 0; hc.lastPinchActionMs = now;
+      hc.cal.pinch = true; updateCalUI();
+      const label = (uiTarget.getAttribute('aria-label') || uiTarget.getAttribute('title') || uiTarget.textContent || 'control').trim().replace(/\s+/g, ' ').slice(0, 40);
+      uiTarget.click();
+      updateHudStatus('Pressed: ' + label, conf, handCount);
+      return;
+    }
 
     hc.pinchLatched = true;
     hc.pinchReleaseSinceMs = 0;
@@ -7388,6 +7603,75 @@ renderJointList('');
     }
   }
 
+  function hcPanBy(du, dv) {
+    if (!camera || !controls) return;
+    const k = camera.position.distanceTo(controls.target) * 2.0;
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).multiplyScalar(du * k);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1).multiplyScalar(-dv * k);
+    camera.position.add(right).add(up);
+    controls.target.add(right).add(up);
+    controls.update();
+  }
+  function hcDragPalm(cls, dtSec, pan) {
+    const mp = normToMirror(cls.palm);
+    if (hc.lastRawPalm && Math.hypot(mp.u - hc.lastRawPalm.u, mp.v - hc.lastRawPalm.v) > CONFIG.MAX_RAW_JUMP_NORM) return;
+    hc.lastRawPalm = { u: mp.u, v: mp.v };
+    const sm = palmFilter.filter(mp.u, mp.v, dtSec);
+    if (!hc.lastPalm) { hc.lastPalm = { u: sm.x, v: sm.y }; return; }
+    const du = sm.x - hc.lastPalm.u, dv = sm.y - hc.lastPalm.v;
+    if (Math.hypot(du, dv) > CONFIG.ROTATE_DEADZONE) {
+      if (pan) hcPanBy(du, dv); else { applyNaturalDragRotate(du, dv); hc.rotVelX = du; hc.rotVelY = dv; hc.rotDragMs = performance.now(); }
+      hc.lastPalm = { u: sm.x, v: sm.y };
+    }
+  }
+  function hcIsolateOrRestore() {
+    const exit = el('sb-exit-iso');
+    if (exit && !exit.classList.contains('hidden')) { exit.click(); return 'Scene restored'; }
+    const bar = el('sel-bar');
+    if (bar && !bar.classList.contains('hidden')) { el('sb-isolate')?.click(); return 'Isolated'; }
+    return 'Select a structure first';
+  }
+  function hcStartInertia() {
+    if (hc.inertiaRaf || Math.hypot(hc.rotVelX || 0, hc.rotVelY || 0) < 0.0005) return;
+    let last = performance.now();
+    const step = () => {
+      const now = performance.now();
+      if (now - (hc.rotDragMs || 0) < 60) { hc.inertiaRaf = null; return; }
+      const f = Math.pow(0.90, (now - last) / 16.67); last = now;
+      hc.rotVelX *= f; hc.rotVelY *= f;
+      if (Math.hypot(hc.rotVelX, hc.rotVelY) < 0.0005) { hc.inertiaRaf = null; hc.rotVelX = 0; hc.rotVelY = 0; return; }
+      applyNaturalDragRotate(hc.rotVelX, hc.rotVelY);
+      hc.inertiaRaf = requestAnimationFrame(step);
+    };
+    hc.inertiaRaf = requestAnimationFrame(step);
+  }
+  function hcCycleMode(dir) {
+    const order = ['learn', 'explore', 'dissect', 'test'];
+    const cur = document.querySelector('.lm-btn.active');
+    const i = Math.max(0, order.indexOf(cur ? cur.dataset.mode : 'dissect'));
+    const next = order[(i + dir + order.length) % order.length];
+    document.querySelector('.lm-btn[data-mode="' + next + '"]')?.click();
+    showToast(next.charAt(0).toUpperCase() + next.slice(1), 1000);
+  }
+  function hcOpenPalmGesture(cls, now) {
+    const m = normToMirror(cls.palm);
+    if (!hc.openSince) {
+      hc.openSince = now; hc.openSwipeFired = false; hc.openHeldFired = false;
+      hc.openWinStartMs = now; hc.openWinStartU = m.u;
+      hc.openStillU = m.u; hc.openStillV = m.v; hc.openStillMs = now;
+    }
+    updateHudStatus('OPEN PALM: swipe = change mode · hold = reset view', cls.confidence, cls.hands);
+    if (!hc.openSwipeFired) {
+      if (now - hc.openWinStartMs > 350) { hc.openWinStartMs = now; hc.openWinStartU = m.u; }
+      const dx = m.u - hc.openWinStartU;
+      if (Math.abs(dx) >= 0.16) { hc.openSwipeFired = true; hcCycleMode(dx < 0 ? 1 : -1); }
+    }
+    if (Math.hypot(m.u - hc.openStillU, m.v - hc.openStillV) > 0.03) {
+      hc.openStillU = m.u; hc.openStillV = m.v; hc.openStillMs = now;
+    } else if (!hc.openHeldFired && now - hc.openStillMs >= 1200) {
+      hc.openHeldFired = true; el('btn-reset-view')?.click(); showToast('View all', 1200);
+    }
+  }
   function handleResults(token, video, results) {
     if (!hc.active || token !== hc.sessionToken) return;
     const now = performance.now();
@@ -7415,6 +7699,7 @@ renderJointList('');
 
     if (cls.gesture === STATES.NO_HAND) {
       clearMotionBaselines();
+      hc.validStreak = 0;
       updateHudStatus('Hand lost…', 0, 0);
       if (now - hc.lastValidHandMs > CONFIG.DROPOUT_TOLERANCE_MS) stopSession('hand left camera view');
       return;
@@ -7422,6 +7707,7 @@ renderJointList('');
 
     if (cls.gesture === STATES.INVALID) {
       clearMotionBaselines();
+      hc.validStreak = 0;
       const msg = (cls.reason === 'LOW_CONF' || cls.reason === 'LOW_CONF_2H')
         ? 'Tracking uncertain…'
         : (cls.reason === 'TWO_HAND_TOO_CLOSE' || cls.reason === 'TWO_HAND_AMBIGUOUS'
@@ -7429,12 +7715,15 @@ renderJointList('');
           : 'Transition / unclear pose');
       updateHudStatus(msg, cls.confidence, cls.hands);
       if (!hc.invalidSinceMs) hc.invalidSinceMs = now;
-      if (now - hc.invalidSinceMs > CONFIG.INVALID_GESTURE_GRACE_MS) stopSession('unrecognised gesture detected');
+      if (cls.hands >= 2) hc.twoHandSeenMs = now;
+      const twoHandActive = cls.hands >= 2 || (hc.twoHandSeenMs && now - hc.twoHandSeenMs < 2500);
+      if (!twoHandActive && now - hc.invalidSinceMs > CONFIG.INVALID_GESTURE_GRACE_MS) stopSession('unrecognised gesture detected');
       return;
     }
 
     hc.lastValidHandMs = now;
     hc.invalidSinceMs = 0;
+    hc.validStreak = (hc.validStreak || 0) + 1;
     hc.cal.hand = true;
     handleCalibrationSample(cls, now);
 
@@ -7443,46 +7732,42 @@ renderJointList('');
       updateHudStatus('Switching gesture…', cls.confidence, cls.hands);
       return;
     }
+    if ((hc.validStreak || 0) < 12 && effState !== STATES.POINT) {
+      updateHudStatus('Scanning hand… hold steady', cls.confidence, cls.hands);
+      return;
+    }
 
+    if (effState !== STATES.FIST) { hc.fistSinceMs = 0; hc.fistFired = false; }
+    if (effState !== STATES.OPEN_PALM) { hc.openSince = 0; hcStartInertia(); }
+    if (effState !== STATES.L_SIGN) { hc.lSinceMs = 0; hc.lFired = false; }
+    if (effState !== STATES.OPEN_PALM && effState !== STATES.V_ROTATE) hc.lastPalm = null;
+    if (effState !== STATES.POINT) hcSetUiHover(null);
     if (effState === STATES.POINT) {
       hc.cal.point = true; updateCalUI();
       updateHudStatus('POINT', cls.confidence, cls.hands);
       updateCursorAndStableHover(cls.tip, false, now, dtSec, cls.pinchRatio);
+      hcSetUiHover(hcUiTargetAt());
     } else if (effState === STATES.PINCH) {
       updateCursorAndStableHover(cls.tip, true, now, dtSec, cls.pinchRatio);
       handlePinchAction(now, cls.confidence, cls.hands);
-    } else if (effState === STATES.OPEN_HAND_ROTATE) {
+    } else if (effState === STATES.OPEN_PALM) {
       hc.cal.open = true; updateCalUI();
-      updateHudStatus('ROTATE (Drag)', cls.confidence, cls.hands);
-      const mp = normToMirror(cls.palm);
-      // Jump-spike guard for palm orbit
-      if (hc.lastRawPalm && Math.hypot(mp.u - hc.lastRawPalm.u, mp.v - hc.lastRawPalm.v) > CONFIG.MAX_RAW_JUMP_NORM) return;
-      hc.lastRawPalm = { u: mp.u, v: mp.v };
-      const sm = palmFilter.filter(mp.u, mp.v, dtSec);
-      if (!hc.lastPalm) {
-        hc.lastPalm = { u: sm.x, v: sm.y };
-      } else {
-        const du = sm.x - hc.lastPalm.u;
-        const dv = sm.y - hc.lastPalm.v;
-        if (Math.hypot(du, dv) > CONFIG.ROTATE_DEADZONE) {
-          applyNaturalDragRotate(du, dv);
-          hc.lastPalm = { u: sm.x, v: sm.y };
-        }
-      }
-    } else if (effState === STATES.ONE_HAND_ZOOM) {
-      updateHudStatus('ZOOM (1-Hand L)', cls.confidence, cls.hands);
-      const sm = lZoomFilter.filter(cls.lSpan, dtSec);
-      if (hc.lastLZoom === null) {
-        hc.lastLZoom = sm;
-      } else {
-        const d = (sm - hc.lastLZoom) * CONFIG.ZOOM_GAIN_ONE_HAND;
-        if (Math.abs(d) > CONFIG.ZOOM_DEADZONE) {
-          applyZoomDelta(d);
-          hc.lastLZoom = sm;
-        }
-      }
+      hcOpenPalmGesture(cls, now);
+      if (!hc.openSwipeFired) hcDragPalm(cls, dtSec, false);
+    } else if (effState === STATES.V_ROTATE) {
+      hc.cal.open = true; updateCalUI();
+      updateHudStatus('PAN (V-drag)', cls.confidence, cls.hands);
+      hcDragPalm(cls, dtSec, true);
+    } else if (effState === STATES.L_SIGN) {
+      if (!hc.lSinceMs) hc.lSinceMs = now;
+      if (!hc.lFired && now - hc.lSinceMs >= 600) { hc.lFired = true; showToast(hcIsolateOrRestore(), 1400); }
+      updateHudStatus(hc.lFired ? 'Done' : 'L: hold = isolate / restore', cls.confidence, cls.hands);
+    } else if (effState === STATES.FIST) {
+      if (!hc.fistSinceMs) hc.fistSinceMs = now;
+      if (!hc.fistFired && now - hc.fistSinceMs >= 700) { hc.fistFired = true; showToast(hcGoBack() || 'Nothing open to close', 1500); }
+      updateHudStatus(hc.fistFired ? 'Back' : 'FIST: hold to go back', cls.confidence, cls.hands);
     } else if (effState === STATES.TWO_HAND_ZOOM) {
-      updateHudStatus('ZOOM (2-Hand)', cls.confidence, cls.hands);
+      updateHudStatus('ZOOM · two hands (spread = in, close = out)', cls.confidence, cls.hands);
       const sm = twoZoomFilter.filter(cls.twoHandSpan, dtSec);
       if (hc.lastTwoHand === null) {
         hc.lastTwoHand = sm;
@@ -7640,6 +7925,27 @@ renderJointList('');
     _emaAlpha: emaAlpha,
     _restorePreviousSceneIfIsolated: restorePreviousSceneIfIsolated
   };
+})();
+</script>
+<script>
+/* Dark / light mode switch: remembers the choice when storage is available; otherwise follows the system setting */
+(function () {
+  var root = document.documentElement, btn = document.getElementById('btn-theme'), KEY = 'anatolab-theme';
+  function systemTheme() { return window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+  function current() { return root.getAttribute('data-theme') || systemTheme(); }
+  function apply(t, save) {
+    root.setAttribute('data-theme', t);
+    root.style.colorScheme = t;
+    if (btn) {
+      var dark = t === 'dark';
+      btn.setAttribute('aria-checked', String(dark));
+      btn.setAttribute('aria-label', dark ? 'Dark mode on. Switch to light mode' : 'Light mode on. Switch to dark mode');
+    }
+    if (save) { try { localStorage.setItem(KEY, t); } catch (e) {} }
+  }
+  try { var saved = localStorage.getItem(KEY); if (saved === 'light' || saved === 'dark') apply(saved, false); else apply(systemTheme(), false); }
+  catch (e) { apply(systemTheme(), false); }
+  if (btn) btn.addEventListener('click', function () { apply(current() === 'dark' ? 'light' : 'dark', true); });
 })();
 </script>
 </body>
