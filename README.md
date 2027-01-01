@@ -2,7 +2,9 @@
 
 **A free, interactive 3D human anatomy atlas and virtual dissection lab, built for medical students.**
 
-Open `index.html` in a browser and explore the whole body in 3D: bones, muscles, nerves, blood vessels, organs, cartilage and more. Everything runs in your browser, and it's free for everyone.
+**Live site: https://anatolab-peach.vercel.app/**
+
+Open the link and explore the whole body in 3D: bones, muscles, nerves, blood vessels, organs, cartilage and more. Nothing to install, and it runs in your browser for free.
 
 ## Why AnatoLab
 
@@ -14,15 +16,13 @@ Open `index.html` in a browser and explore the whole body in 3D: bones, muscles,
 
 ## Run it
 
-Option 1, double-click `index.html` if your browser allows it.
+Just open **https://anatolab-peach.vercel.app/**. No install needed.
 
-Option 2, for the best results (recommended):
+To run a copy on your own computer, keep `index.html` and the `data/` folder together and start a local server:
 
     python3 -m http.server 8000
 
 Then open http://localhost:8000/index.html
-
-The app loads its anatomy data from the `data/` folder, so keep `index.html` and `data/` together.
 
 ## Status
 
