@@ -2383,6 +2383,13 @@ window.isolateSys = k=>{
   }
   updateMeshMaterialsAndVis();
 };
+// Checking a structure must make it visible: drop a region filter that would keep it hidden.
+function releaseRegionFor(id) {
+  if (state.isolatedRegion && bodyRegionOf(id) !== state.isolatedRegion) {
+    state.isolatedRegion = null;
+    renderRegionChips();
+  }
+}
 window.toggleItemEye = (id, ev) => {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   if (state.isolatedId) clearIsolationPreserveSnap(false);
@@ -2391,8 +2398,16 @@ window.toggleItemEye = (id, ev) => {
   if (eff) {
     state.hiddenIds.add(id);
   } else {
+    releaseRegionFor(id);
     state.hiddenIds.delete(id);
     if (mesh) {
+      // System was switched off: show only this structure, not the whole system.
+      if (!state.sysVis[mesh.userData.system]) {
+        allMeshes.forEach(m => {
+          const ud = m.userData;
+          if (ud.system === mesh.userData.system && ud.id !== id) state.hiddenIds.add(ud.id);
+        });
+      }
       state.sysVis[mesh.userData.system] = true;
       if (mesh.userData.system === 'Muscular' && mesh.userData.depth) state.depthVis[mesh.userData.depth] = true;
     }
@@ -2982,6 +2997,7 @@ window.toggleRegionCb = (sys, encodedIds, checked, ev) => {
   if (checked) {
     state.sysVis[sys] = true;
     ids.forEach(id => {
+      releaseRegionFor(id);
       state.hiddenIds.delete(id);
       const mesh = meshById.get(id);
       if (sys === 'Muscular' && mesh && mesh.userData.depth) state.depthVis[mesh.userData.depth] = true;
