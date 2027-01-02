@@ -1002,6 +1002,10 @@
         <button class="sys-chip" data-preset="dissect_all" type="button">All</button>
       </div>
       <div class="depth-box">
+        <div class="depth-title"><span>Body region</span><span id="region-cnt">Whole body</span></div>
+        <div class="depth-grid" id="region-chips" style="grid-template-columns:1fr 1fr"></div>
+      </div>
+      <div class="depth-box">
         <div class="depth-title"><span>Muscle depth</span><span id="depth-vis-cnt">485/485</span></div>
         <div class="depth-grid" id="depth-chips"></div>
       </div>
@@ -1166,7 +1170,7 @@ const state = {
   hiddenIds: new Set(),
   preIsolateSnap: null,
   learningMode: "dissect",
-  selected: null, isolatedId: null,
+  selected: null, isolatedId: null, isolatedRegion: null,
   landmarkMode: 'labels', showBackPins: false, selectedPinId: null,
   inspTab: 'overview', keyIntensity: 1.05, keyAngleDeg: 35, navSens: 1.0, quizState: {},
   bootStarted: false, animRunning: false, contextLost: false
@@ -1794,6 +1798,46 @@ function pickNervousMat(it) {
   return nervMaterials.peripheral;
 }
 
+
+// === Body-region isolation (Phase 1) ===
+const BODY_REGIONS = ['Head & Neck','Thorax','Abdomen','Back','Pelvis & Perineum','Upper Limb','Lower Limb','Other'];
+function bodyRegionFor(raw) {
+  const t = String(raw || '').toLowerCase();
+  if (/upper limb|shoulder|arm|forearm|hand|pectoral girdle/.test(t)) return 'Upper Limb';
+  if (/lower limb|thigh|leg|foot|knee|hip/.test(t)) return 'Lower Limb';
+  if (/pelvi|gluteal|bladder|rectum|perine|urinary tract/.test(t)) return 'Pelvis & Perineum';
+  if (/head|neck|skull|cranial|brain|cerebr|brainstem|diencephal|nasal|pharynx|larynx|oral|salivary|parathyroid|dural|auditory|hyoid|ossicle|nose|trachea/.test(t)) return 'Head & Neck';
+  if (/thorax|thoracic|lung|heart|chamber|valve|pulmonary|azygos|pleura|bronch|cardiac|papillary|coronary|great vein|aorta|pericard|mediast/.test(t)) return 'Thorax';
+  if (/abdom|intestin|liver|hepat|portal|kidney|ureter|renal|peritone|digest|stomach|pancrea|spleen|gi\b|upper gi|adrenal|accessory/.test(t)) return 'Abdomen';
+  if (/back|vertebral|spinal|erector|posterior/.test(t)) return 'Back';
+  return 'Other';
+}
+let _bodyRegionMap = null;
+function bodyRegionOf(id) {
+  if (!_bodyRegionMap) {
+    _bodyRegionMap = new Map();
+    const mans = [SKEL_MANIFEST, MUSC_MANIFEST, NERV_MANIFEST, VASC_MANIFEST, VASC_B2_MANIFEST, RESP_MANIFEST, DIGEST_MANIFEST, M6_URE_MANIFEST, OTHER_MANIFEST, CART_MANIFEST];
+    mans.forEach(m => { if (!m) return; Object.values(m).forEach(v => { if (Array.isArray(v)) v.forEach(x => { if (x && x.id) _bodyRegionMap.set(x.id, bodyRegionFor(x.region || x.group || x.system || '')); }); }); });
+  }
+  return _bodyRegionMap.get(id) || 'Other';
+}
+function setBodyRegion(name) {
+  state.isolatedRegion = name || null;
+  state.isolatedId = null;
+  renderRegionChips();
+  updateMeshMaterialsAndVis();
+}
+function renderRegionChips() {
+  const box = document.getElementById('region-chips'); if (!box) return;
+  const cur = state.isolatedRegion;
+  const mk = (label, val) => `<button type="button" class="sys-chip${(cur === val || (!cur && val === null)) ? ' active' : ''}" data-region="${val === null ? '' : val}">${label}</button>`;
+  box.innerHTML = mk('All', null) + BODY_REGIONS.map(r => mk(r, r)).join('');
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setBodyRegion(b.dataset.region || null)));
+  const cnt = document.getElementById('region-cnt');
+  if (cnt) cnt.textContent = cur ? cur : 'Whole body';
+}
+document.addEventListener('DOMContentLoaded', renderRegionChips);
+
 // === v12.5 AUTHORITATIVE CENTRALIZED VISIBILITY & STATE ENGINE ===
 window._heartChambersReady = false;
 function isSuppressedLegacyFallback(id) {
@@ -1804,6 +1848,7 @@ function isItemEffectivelyVisible(id, system, depth) {
   // M5.1: Prevent coincident duplicate diaphragm z-fighting when both Respiratory & Muscular are enabled.
   // respiratory_diaphragm (4,796v/9,592t) takes precedence over m_diaphragm (3,499v/6,995t, median dist 2.76mm).
   if (id === 'm_diaphragm' && state.isolatedId !== id && state.sysVis.Respiratory && !state.hiddenIds.has('respiratory_diaphragm') && meshById.has('respiratory_diaphragm')) return false;
+  if (state.isolatedRegion) { if (state.isolatedId) return id === state.isolatedId; return bodyRegionOf(id) === state.isolatedRegion; }
   if (state.isolatedId) return id === state.isolatedId;
   if (state.hiddenIds.has(id)) return false;
   if (!state.sysVis[system]) return false;
@@ -1859,7 +1904,7 @@ function updateMeshMaterialsAndVis(opts = {}) {
   SYSTEMS_ORDER.forEach(s => {
     sysVisCounts[s.key] = { vis: 0, tot: 0 };
     const g=sysGroups[s.key], mat=sysMaterials[s.key]; if(!g||!mat) return;
-    g.visible = state.isolatedId ? true : !!state.sysVis[s.key];
+    g.visible = (state.isolatedId || state.isolatedRegion) ? true : !!state.sysVis[s.key];
     const op = state.sysOp[s.key];
     mat.opacity = op; mat.transparent = op < 0.99; mat.depthWrite = op >= 0.99; mat.needsUpdate = true;
     if (s.key === 'Muscular') {
