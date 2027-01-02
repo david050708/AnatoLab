@@ -3620,12 +3620,29 @@ window.openJoint = function(jid) {
       state.selected = null;
       if (typeof clearIsolationPreserveSnap === 'function') clearIsolationPreserveSnap(false);
       else state.isolatedId = null;
-      state.sysVis.Skeletal = true;
+      // Expose the joint: remember the user's system toggles once, then show only bone and cartilage
+      if (!window._jointPrevSysVis) window._jointPrevSysVis = { ...state.sysVis };
+      Object.keys(state.sysVis).forEach(k => { state.sysVis[k] = (k === 'Skeletal' || k === 'Cartilage'); });
       validBones.forEach(bid => state.hiddenIds.delete(bid));
-      updateMeshMaterialsAndVis();
+      updateMeshMaterialsAndVis({ refreshInspector: false });
       if ($('vp-title')) $('vp-title').textContent = j.name;
       if ($('vp-bc')) $('vp-bc').textContent = `Joint Atlas › ${j.region} › ${j.classification}`;
       if ($('vp-meta')) $('vp-meta').textContent = `${j.subtype} · Articulating bones: ${validBones.length} linked in 3D`;
+      // Frame the camera on the joint's articulating bones so the joint is actually in view
+      const _jb = new THREE.Box3();
+      validBones.forEach(bid => { const m = meshById.get(bid); if (m) { m.updateMatrixWorld(true); _jb.union(new THREE.Box3().setFromObject(m)); } });
+      if (!_jb.isEmpty() && camera) {
+        const c = _jb.getCenter(new THREE.Vector3()), sz = _jb.getSize(new THREE.Vector3());
+        const vp = $('viewport');
+        const aspect = (vp && vp.clientHeight > 0) ? (vp.clientWidth / vp.clientHeight) : (camera.aspect || 1.33);
+        const vFov = camera.fov * Math.PI / 180;
+        const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+        const distV = (Math.max(sz.y, 0.02) / 2) / Math.tan(vFov / 2) * 1.6;
+        const distH = (Math.max(sz.x, 0.02) / 2) / Math.tan(hFov / 2) * 1.6;
+        currentTargetCenter.copy(c);
+        currentTargetDist = Math.max(distV, distH, 0.08);
+        setCameraPreset('ant', true);
+      }
     }
   } catch(e) {}
   renderJointInspector(jid);
@@ -3762,6 +3779,12 @@ function renderJointList(filter = '') {
 const _origRenderInspector = renderInspector;
 renderInspector = function() {
   if (window.v11SelectedJoint) { renderJointInspector(window.v11SelectedJoint); return; }
+  // Leaving joint view: give back the system toggles the user had before
+  if (window._jointPrevSysVis && state) {
+    Object.assign(state.sysVis, window._jointPrevSysVis);
+    window._jointPrevSysVis = null;
+    updateMeshMaterialsAndVis({ refreshInspector: false });
+  }
   _origRenderInspector();
   const body = $('insp-body'); if (!body || !state.selected) return;
   const { id, data, system } = state.selected;
