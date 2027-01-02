@@ -1944,6 +1944,7 @@ function updateMeshMaterialsAndVis(opts = {}) {
     } else {
       mesh.material = origMat;
     }
+    if (window._jointGlow && eff && window._jointGlow.ids.has(id)) mesh.material = window._jointGlowMat(mesh, origMat);
     if (sysVisCounts[system] && !isSuppressedLegacyFallback(id)) {
       sysVisCounts[system].tot++;
       if (eff) sysVisCounts[system].vis++;
@@ -3624,6 +3625,22 @@ window.openJoint = function(jid) {
       if (!window._jointPrevSysVis) window._jointPrevSysVis = { ...state.sysVis };
       Object.keys(state.sysVis).forEach(k => { state.sysVis[k] = (k === 'Skeletal' || k === 'Cartilage'); });
       validBones.forEach(bid => state.hiddenIds.delete(bid));
+      // Joint glow: articulating bones pulse like a selected structure; other bones fade
+      if (!window._jointPrevSysOp) window._jointPrevSysOp = { ...state.sysOp };
+      state.sysOp.Skeletal = 0.3;
+      if (window._jointGlow) { // clear a previous joint's clones only; keep the saved opacity
+        if (window._jointGlow.raf) cancelAnimationFrame(window._jointGlow.raf);
+        window._jointGlow.clones.forEach(c => c.dispose());
+        window._jointGlow = null;
+      }
+      window._jointGlow = { ids: new Set(validBones), clones: new Map(), start: performance.now(), raf: 0 };
+      const _tick = (now) => {
+        const G = window._jointGlow; if (!G) return;
+        const t = 0.5 - 0.5 * Math.cos(((now - G.start) / 1600) * Math.PI * 2);
+        G.clones.forEach(c => { c.emissive.setHex(0xf59e0b); c.emissiveIntensity = 0.15 + t * 0.7; });
+        G.raf = requestAnimationFrame(_tick);
+      };
+      _tick(performance.now());
       updateMeshMaterialsAndVis({ refreshInspector: false });
       if ($('vp-title')) $('vp-title').textContent = j.name;
       if ($('vp-bc')) $('vp-bc').textContent = `Joint Atlas › ${j.region} › ${j.classification}`;
@@ -3646,6 +3663,32 @@ window.openJoint = function(jid) {
     }
   } catch(e) {}
   renderJointInspector(jid);
+};
+
+// Joint glow helpers: a fully opaque, pulsing copy of each articulating bone's material
+window._jointGlowMat = function(mesh, origMat) {
+  const G = window._jointGlow; if (!G || Array.isArray(origMat) || !origMat) return origMat;
+  let c = G.clones.get(mesh);
+  if (!c) {
+    c = origMat.clone();
+    c.opacity = 1; c.transparent = false; c.depthWrite = true;
+    c.needsUpdate = true;
+    G.clones.set(mesh, c);
+  }
+  return c;
+};
+window._endJointGlow = function(noUpdate) {
+  const G = window._jointGlow;
+  if (G) {
+    if (G.raf) cancelAnimationFrame(G.raf);
+    G.clones.forEach(c => c.dispose());
+    window._jointGlow = null;
+  }
+  if (window._jointPrevSysOp && state) {
+    Object.assign(state.sysOp, window._jointPrevSysOp);
+    window._jointPrevSysOp = null;
+    if (!noUpdate) updateMeshMaterialsAndVis({ refreshInspector: false });
+  }
 };
 
 window.openBoneLink = function(bid) {
@@ -3780,9 +3823,9 @@ const _origRenderInspector = renderInspector;
 renderInspector = function() {
   if (window.v11SelectedJoint) { renderJointInspector(window.v11SelectedJoint); return; }
   // Leaving joint view: give back the system toggles the user had before
-  if (window._jointPrevSysVis && state) {
-    Object.assign(state.sysVis, window._jointPrevSysVis);
-    window._jointPrevSysVis = null;
+  if ((window._jointPrevSysVis || window._jointGlow || window._jointPrevSysOp) && state) {
+    if (window._jointPrevSysVis) { Object.assign(state.sysVis, window._jointPrevSysVis); window._jointPrevSysVis = null; }
+    window._endJointGlow(true);
     updateMeshMaterialsAndVis({ refreshInspector: false });
   }
   _origRenderInspector();
