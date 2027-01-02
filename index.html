@@ -1850,8 +1850,8 @@ function isItemEffectivelyVisible(id, system, depth) {
   // M5.1: Prevent coincident duplicate diaphragm z-fighting when both Respiratory & Muscular are enabled.
   // respiratory_diaphragm (4,796v/9,592t) takes precedence over m_diaphragm (3,499v/6,995t, median dist 2.76mm).
   if (id === 'm_diaphragm' && state.isolatedId !== id && state.sysVis.Respiratory && !state.hiddenIds.has('respiratory_diaphragm') && meshById.has('respiratory_diaphragm')) return false;
-  if (state.isolatedRegion) { if (state.isolatedId) return id === state.isolatedId; return bodyRegionOf(id) === state.isolatedRegion; }
   if (state.isolatedId) return id === state.isolatedId;
+  if (state.isolatedRegion && bodyRegionOf(id) !== state.isolatedRegion) return false;
   if (state.hiddenIds.has(id)) return false;
   if (!state.sysVis[system]) return false;
   if (system === 'Muscular') return !!state.depthVis[depth || 'Deep'];
@@ -1906,7 +1906,7 @@ function updateMeshMaterialsAndVis(opts = {}) {
   SYSTEMS_ORDER.forEach(s => {
     sysVisCounts[s.key] = { vis: 0, tot: 0 };
     const g=sysGroups[s.key], mat=sysMaterials[s.key]; if(!g||!mat) return;
-    g.visible = (state.isolatedId || state.isolatedRegion) ? true : !!state.sysVis[s.key];
+    g.visible = state.isolatedId ? true : !!state.sysVis[s.key];
     const op = state.sysOp[s.key];
     mat.opacity = op; mat.transparent = op < 0.99; mat.depthWrite = op >= 0.99; mat.needsUpdate = true;
     if (s.key === 'Muscular') {
@@ -3777,7 +3777,7 @@ renderInspector = function() {
         ${mList.length ? `<div style="font-size:10px;color:#94a3b8;margin-top:5px">Key Muscle Attachments:</div><div class="kg-chips">${mList.map(([mk,mn])=>`<button class="kg-chip musc" onclick="openMuscLink('${mk}', '${id.endsWith('_l') ? 'left' : (id.endsWith('_r') ? 'right' : '')}')">${mn}</button>`).join('')}</div>` : ''}`;
       body.prepend(card);
     }
-  } else if (_isMusc || (data && data.system === 'Muscular')) {
+  } else if ((_isMusc || (data && data.system === 'Muscular')) && state.inspTab === 'overview') {
     const kbKey = data.kb_key || null;
     const etype = data.entity_type || 'muscle';
     if (kbKey && MUSC_KB[kbKey]) {
